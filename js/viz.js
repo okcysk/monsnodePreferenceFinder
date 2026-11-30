@@ -41,6 +41,10 @@ let embedModel = 'clip';   // 'gemma' when the map shows EmbeddingGemma 2 vector
 // each video's CLIP thumbnail vector, kept alongside: Gemma's own text side agreed only loosely with the tuned captions
 // (correlation ≈ 0.46 on 56 videos) and its 50% point drifted per tag, so many tags matched none or nearly all videos.
 let clipVecs = null;       // id → CLIP thumbnail vector (gemma mode only)
+// Gemma mode with the batch's layout (GitHub Actions): the map only displays it — positions, default tags, label
+// spots and popularity come from the file; the browser computes only μ (your answers), custom tags and text search.
+let displayLayout = null;  // { L: layout, hidden: local videos not in it }
+const byteArray = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 const getTextEmbedder = () => textEmbedder ??= new Embedder({
   preload: false,
   onModelProgress: p => setStatus(`テキストモデルを読み込み中… ${Math.round(p.progress ?? 0)}%`, (p.progress ?? 0) / 100),
@@ -70,13 +74,34 @@ async function load() {
   clipVecs = mode === 'gemma' ? new Map((await db.getAll('embeddings' + (gpu ? 'Gpu' : ''))).map(e => [e.id, e.vec])) : null;
   if (clipVecs) {
     const pre = await loadPrecomputed();
-    if (pre?.tsne?.ids) precomputedTsne = new Map(pre.tsne.ids.map((id, i) => [id, [pre.tsne.xy[2 * i], pre.tsne.xy[2 * i + 1]]]));
     // thumbnails the browser did not embed: the batch's CLIP vectors (GitHub Actions, q8)
     const clip = pre?.clip || {};
     for (const [id, [scale, b64]] of Object.entries(clip)) if (!clipVecs.has(id)) clipVecs.set(id, dequantize(scale, b64));
   }
   const store = ({ thumb: 'embeddings', frames: 'frameEmbeddings', gemma: 'gemmaEmbeddings' })[mode] + (gpu ? 'Gpu' : '');
-  const embs = (await db.getAll(store)).filter(e => videos.has(e.id) && !broken.has(e.id));
+  let embs = (await db.getAll(store)).filter(e => videos.has(e.id) && !broken.has(e.id));
+  displayLayout = null;
+  if (mode === 'gemma') {
+    const pre = await loadPrecomputed();
+    const L = pre?.layout;
+    if (L?.ids?.length) {
+      // the map shows the batch's videos (meta and vectors from the file when this browser does not have them)
+      const local = new Map(embs.map(e => [e.id, e.vec]));
+      const rows = [];
+      L.ids.forEach((id, k) => {
+        if (broken.has(id)) return;
+        const video = videos.get(id) ?? (pre.meta?.[id] && { id, ...pre.meta[id] });
+        const item = pre.items?.[id];
+        const vec = local.get(id) ?? (item && dequantize(item[2], item[3]));
+        if (!video || !vec) return;
+        videos.set(id, video);
+        rows.push({ id, vec, k });
+      });
+      const inLayout = new Set(L.ids);
+      displayLayout = { L, hidden: embs.filter(e => !inLayout.has(e.id)).length };
+      embs = rows;
+    }
+  }
   document.querySelector('.brand small').textContent = mode === 'gemma'
     ? `EmbeddingGemma 2 768D (動画4フレーム＋サムネ · ${gpu ? 'WebGPU' : 'WASM'}) → PCA 48D → 2D`
     : `CLIP 512D (${mode === 'frames' ? 'サムネ＋4フレーム' : 'サムネ'} · ${gpu ? 'WebGPU' : 'WASM'}) → PCA 48D → 2D`;
@@ -91,21 +116,26 @@ async function load() {
   const kernel = ['rbf', 'linear', 'quad'].includes(settings?.kernel) ? settings.kernel : 'rbf';
   if (pairs.length) ({ mu, sigma } = computeRound({ embeddings: pool, pairs, shown, beta: 0, popularity, popWeight, kernel }));
 
-  const pca48 = pcaProject(embs.map(e => e.vec), 48);
-  const pop = popularityScores(embs.map(e => e.id), new Map(embs.map((e, i) => [e.id, pca48[i]])), popularity);
+  const pca48 = displayLayout ? null : pcaProject(embs.map(e => e.vec), 48);
+  let pop;
+  if (displayLayout) {
+    const P = displayLayout.L.pop;
+    const pb = P && byteArray(P.p);
+    pop = P && { score: new Map(embs.map(e => [e.id, pb[e.k] / 255])), auc: P.auc, shrink: P.shrink, known: P.known };
+  } else pop = popularityScores(embs.map(e => e.id), new Map(embs.map((e, i) => [e.id, pca48[i]])), popularity);
   popInfo = pop && { auc: pop.auc, shrink: pop.shrink, known: pop.known };
   items = embs.map((e, i) => {
     const img = new Image();
     img.src = videos.get(e.id).thumbnail || '';
     img.onload = draw;
-    return { id: e.id, video: videos.get(e.id), vec: e.vec, pca48: pca48[i], x: 0, y: 0, img, mu: mu?.get(e.id) ?? null, sigma: sigma?.get(e.id) ?? null, shown: shown.has(e.id),
+    return { id: e.id, video: videos.get(e.id), vec: e.vec, pca48: pca48?.[i] ?? null, k: e.k, x: 0, y: 0, img, mu: mu?.get(e.id) ?? null, sigma: sigma?.get(e.id) ?? null, shown: shown.has(e.id),
       popScore: pop?.score.get(e.id) ?? null };
   });
   items.forEach((it, i) => { it.idx = i; });
   muMax = Math.max(1e-6, ...items.map(it => Math.abs(it.mu ?? 0)));
-  setStatus(`${items.length} 本 · ${embedModel === 'gemma' ? 768 : 512}次元 → PCA ${pca48[0].length}次元 · 比較 ${pairs.length} 件`, 1);
+  setStatus(`${items.length} 本 · ${embedModel === 'gemma' ? 768 : 512}次元 → PCA 48次元 · 比較 ${pairs.length} 件`, 1);
   window.__vizItems = () => items;   // debug hook (positions, scores)
-  window.__viz = { count: items.length, dim: embs[0].vec.length, pcaDim: pca48[0].length, pairs: pairs.length, pop: popInfo };
+  window.__viz = { count: items.length, dim: embs[0].vec.length, pcaDim: 48, display: !!displayLayout, pairs: pairs.length, pop: popInfo };
   refreshColorOptions();
   layout();
   const savedTags = await db.kvGet('tags');
@@ -135,10 +165,26 @@ async function computeTags() {
   if (!tags.length) { tagScores = []; draw(); return; }
   try {
     const t0 = performance.now();
-    const { vecs, missing } = tagInputs();
-    tagScores = (await scoreTags(tags, vecs, embedTexts)).map(p => p && p.map((x, i) => (missing[i] ? 0 : x)));
-    tagAnchors = tagScores.map(p => representative(p, 0.5));
-    setStatus(`タグを計算しました（${tags.length} 個 · ${Math.round(performance.now() - t0)} ms）`, 1);
+    // default tags the batch scored (same name and captions): use its scores and label spots as they are
+    const preTags = displayLayout?.L.tags || {};
+    const fixed = tags.map(t => { const e = preTags[t.name]; return e && e.pos === t.pos && e.neg === t.neg ? e : null; });
+    const need = tags.filter((_, k) => !fixed[k]);
+    let computed = [];
+    if (need.length) {
+      const { vecs, missing } = tagInputs();
+      computed = (await scoreTags(need, vecs, embedTexts)).map(p => p && p.map((x, i) => (missing[i] ? 0 : x)));
+    }
+    const itemAt = new Map(items.map((it, i) => [it.k, i]));
+    tagScores = tags.map((t, k) => {
+      if (!fixed[k]) return computed[need.indexOf(t)];
+      const b = byteArray(fixed[k].p);
+      return Float32Array.from(items, it => b[it.k] / 255);
+    });
+    tagAnchors = tags.map((t, k) => (fixed[k] ? itemAt.get(fixed[k].anchor) ?? -1 : representative(tagScores[k], 0.5)));
+    const fromBatch = fixed.filter(Boolean).length;
+    setStatus(fromBatch
+      ? `タグ ${tags.length} 個（事前計算 ${fromBatch} 個${need.length ? `・この場で計算 ${need.length} 個` : ''} · ${Math.round(performance.now() - t0)} ms）`
+      : `タグを計算しました（${tags.length} 個 · ${Math.round(performance.now() - t0)} ms）`, 1);
     window.__vizTags = tags.map((t, k) => ({ name: t.name, count: tagScores[k] ? tagScores[k].filter(p => p >= 0.5).length : null,
       anchor: tagAnchors[k] >= 0 ? { id: items[tagAnchors[k]].id, p: +tagScores[k][tagAnchors[k]].toFixed(3) } : null }));
   } catch (error) {
@@ -349,6 +395,15 @@ ui.textQuery.addEventListener('search', () => { if (!ui.textQuery.value) runSear
 // ---------- layout ----------
 function layout() {
   const run = ++tsneRun;
+  if (displayLayout) {
+    const pcaView = ui.proj.value === 'pca';
+    const xy = pcaView ? displayLayout.L.pca : displayLayout.L.tsne;
+    items.forEach(it => { it.x = xy[2 * it.k]; it.y = xy[2 * it.k + 1]; });
+    fitView(); draw();
+    setStatus(`${items.length} 本 · GitHub Actions で計算した${pcaView ? 'PCA（第1・第2主成分）' : 't-SNE'}配置を表示${displayLayout.hidden ? `（事前計算に無い ${displayLayout.hidden} 本は表示しません）` : ''}`, 1);
+    window.__vizDone = true;
+    return;
+  }
   if (ui.proj.value === 'pca') {
     const p2 = pcaProject(items.map(it => it.pca48), 2);
     items.forEach((it, i) => { it.x = p2[i][0]; it.y = p2[i][1] ?? 0; });
@@ -356,54 +411,19 @@ function layout() {
     setStatus(`${items.length} 本 · ${embedModel === 'gemma' ? 768 : 512}次元 → PCA ${items[0].pca48.length}次元 → 第1・第2主成分`, 1);
     return;
   }
-  const pre = precomputedStart();
-  if (pre && pre.covered >= items.length * 0.9) {
-    // nearly all covered: show the batch's layout as it is
-    items.forEach((it, i) => { [it.x, it.y] = pre.start[i]; });
-    fitView(); draw();
-    setStatus(`${items.length} 本 · 768次元 → PCA 48次元 → t-SNE 2次元（GitHub Actions で事前計算した配置${pre.covered < items.length ? `。${items.length - pre.covered} 本は近傍の隣` : ''}）`, 1);
-    window.__vizDone = true;
-    return;
-  }
   const tsne = new TSNE(items.map(it => it.pca48), { perplexity: Math.min(30, Math.max(5, Math.floor(items.length / 4))) });
-  let total = 600;
-  if (pre) {
-    // partly covered: start from the batch's layout and only settle it (no early exaggeration, 150 steps)
-    tsne.Y = pre.start.map(([x, y]) => [x, y]);
-    tsne.iter = 250;
-    total = 400;
-  }
+  const total = 600;
   const tick = () => {
     if (run !== tsneRun) return;
     tsne.step(10);
     tsne.Y.forEach((p, i) => { items[i].x = p[0]; items[i].y = p[1]; });
     if (tsne.iter <= 120 || tsne.iter % 50 === 0) fitView();
     draw();
-    setStatus(pre ? `t-SNE 調整中（事前計算の配置から） ${tsne.iter - 250}/${total - 250}` : `t-SNE 計算中 ${tsne.iter}/${total}`, pre ? (tsne.iter - 250) / (total - 250) : tsne.iter / total);
+    setStatus(`t-SNE 計算中 ${tsne.iter}/${total}`, tsne.iter / total);
     if (tsne.iter < total) requestAnimationFrame(tick);
     else { fitView(); draw(); setStatus(`${items.length} 本 · ${embedModel === 'gemma' ? 768 : 512}次元 → PCA ${items[0].pca48.length}次元 → t-SNE 2次元`, 1); window.__vizDone = true; }
   };
   tick();
-}
-
-let precomputedTsne = null;   // id → [x, y] from the batch (gemma mode only)
-/**
- * Gemma mode: start from the batch's t-SNE layout. Videos it does not cover start next to their nearest covered
- * neighbour (cosine, 768-D). Returns the starting positions and how many were covered, or null (too few covered).
- */
-function precomputedStart() {
-  if (!precomputedTsne || !items.length) return null;
-  const placed = items.filter(it => precomputedTsne.has(it.id));
-  if (placed.length < items.length * 0.3) return null;
-  const pos = new Map(placed.map(it => [it, precomputedTsne.get(it.id)]));
-  for (const it of items) {
-    if (pos.has(it)) continue;
-    let best = placed[0], bestSim = -Infinity;
-    for (const o of placed) { const c = cosine(it.vec, o.vec); if (c > bestSim) { bestSim = c; best = o; } }
-    const [x, y] = pos.get(best);
-    pos.set(it, [x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2]);
-  }
-  return { start: items.map(it => pos.get(it)), covered: placed.length };
 }
 
 function fitView() {

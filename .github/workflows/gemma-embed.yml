@@ -83,9 +83,9 @@ jobs:
         working-directory: tools/gemma-batch
         run: node clip.mjs
 
-      - name: t-SNE layout
+      - name: Map layout and tags
         working-directory: tools/gemma-batch
-        run: node tsne.mjs
+        run: node layout.mjs
 
       - name: Publish to gemma-data
         if: always()
