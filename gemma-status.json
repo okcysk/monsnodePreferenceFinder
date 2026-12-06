@@ -1,0 +1,37 @@
+{
+ "startedAt": "2026-12-05T23:53:01.961Z",
+ "api": "https://monsnode-quad-search.spankbangquadplayer.workers.dev",
+ "candidates": 498,
+ "todo": 132,
+ "added": 90,
+ "upgraded": 3,
+ "thumbOnly": 13,
+ "failed": 0,
+ "errors": [],
+ "frameErrors": [
+  "56473450689018: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2709,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "35692597027274: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2717,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "135958011982013: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2709,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "212365275590489: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2121147247039754241/vid/avc1/1920x1080/Ej-dGLyL6Iugcqqr.mp4?tag=29",
+  "139682578374545: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2709,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "177481923222221: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2121752156990771201/vid/avc1/1920x1080/evgkvB1QMv_yakFd.mp4?tag=29",
+  "123331155486650: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2709,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "30298146530469: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2713,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}"
+ ],
+ "listErrors": [],
+ "total": 1536,
+ "final": true,
+ "elapsedMin": 16.7,
+ "updatedAt": "2026-12-06T00:09:46.402Z",
+ "clip": {
+  "added": 90,
+  "failed": 0,
+  "total": 1520,
+  "elapsedMin": 0.1
+ },
+ "layout": {
+  "count": 1500,
+  "tags": 26,
+  "elapsedMin": 0.4
+ }
+}
