@@ -1,0 +1,43 @@
+{
+ "startedAt": "2026-12-12T09:13:18.329Z",
+ "api": "https://monsnode-quad-search.spankbangquadplayer.workers.dev",
+ "candidates": 494,
+ "todo": 100,
+ "added": 88,
+ "upgraded": 4,
+ "thumbOnly": 3,
+ "failed": 3,
+ "errors": [
+  "101940272283647: no frames and no thumbnail",
+  "238770535764220: no frames and no thumbnail",
+  "2089298803811918790: no frames and no thumbnail"
+ ],
+ "frameErrors": [
+  "101940272283647: https://video.twimg.com/amplify_video/2105606662510047232/vid/avc1/720x960/JfsRtQHgJjUg_q6g.mp4?tag=29: Server returned 404 Not Found",
+  "238770535764220: https://video.twimg.com/amplify_video/2032867103766970368/vid/avc1/720x1280/BRczOexpy0YJYw0K.mp4?tag=14: Server returned 404 Not Found",
+  "79593195245665: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2123664256050909184/vid/avc1/1920x1080/brP--cCnCMN5M6wU.mp4?tag=29",
+  "185187949934675: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2123290599130607616/vid/avc1/1920x1080/3rBTb1Ur3nATjqB5.mp4?tag=29",
+  "1987418629202454804: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/1987046586120323072/vid/avc1/1280x720/ygrgfuJcNQqxHyQ4.mp4",
+  "177481923222221: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2121752156990771201/vid/avc1/1920x1080/evgkvB1QMv_yakFd.mp4?tag=29",
+  "35692597027274: Could not find a compatible video.twimg.com MP4. Diagnostics: {\"redirectStatus\":200,\"pageTitle\":\"Link to external site\",\"htmlBytes\":2717,\"hasAtob\":true,\"hasMainLink\":true,\"hasVideoElement\":false,\"hasIframe\":true,\"challengeLike\":false}",
+  "167101174735453: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2122589938634178560/vid/avc1/1920x1080/UMLcM7Ix2-f3iS4F.mp4?tag=29"
+ ],
+ "listErrors": [
+  "ranking 7d/1: No video entries were found on this page."
+ ],
+ "total": 2088,
+ "final": true,
+ "elapsedMin": 20.2,
+ "updatedAt": "2026-12-12T09:33:28.719Z",
+ "clip": {
+  "added": 88,
+  "failed": 0,
+  "total": 2072,
+  "elapsedMin": 0.1
+ },
+ "layout": {
+  "count": 1500,
+  "tags": 26,
+  "elapsedMin": 0.4
+ }
+}
