@@ -1,0 +1,34 @@
+{
+ "startedAt": "2026-12-18T21:40:01.989Z",
+ "api": "https://monsnode-quad-search.spankbangquadplayer.workers.dev",
+ "candidates": 0,
+ "todo": 0,
+ "added": 0,
+ "upgraded": 0,
+ "thumbOnly": 0,
+ "failed": 0,
+ "errors": [],
+ "frameErrors": [],
+ "listErrors": [
+  "ranking 24h/0: No video entries were found on this page.",
+  "ranking 3d/0: No video entries were found on this page.",
+  "ranking 7d/0: No video entries were found on this page.",
+  "ranking 7d/1: No video entries were found on this page.",
+  "list page 1: No video entries were found on this page."
+ ],
+ "total": 2624,
+ "final": true,
+ "elapsedMin": 0.1,
+ "updatedAt": "2026-12-18T21:40:07.753Z",
+ "clip": {
+  "added": 0,
+  "failed": 0,
+  "total": 2608,
+  "elapsedMin": 0
+ },
+ "layout": {
+  "count": 1500,
+  "tags": 26,
+  "elapsedMin": 0.4
+ }
+}
