@@ -1,0 +1,32 @@
+{
+ "startedAt": "2027-01-01T23:18:25.024Z",
+ "api": "https://monsnode-quad-search.spankbangquadplayer.workers.dev",
+ "candidates": 300,
+ "todo": 300,
+ "added": 300,
+ "upgraded": 0,
+ "thumbOnly": 3,
+ "failed": 0,
+ "errors": [],
+ "frameErrors": [
+  "180653446914431: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2087588164806246400/vid/avc1/1920x1080/IMzA3w-aYsxIrLJo.mp4?tag=29",
+  "174616668577101: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2064962545820028929/vid/avc1/1920x1080/HvM-03BRpS0gJTV9.mp4?tag=27",
+  "144299013696722: Command failed: ffprobe -v error -show_entries format=duration -of csv=p=0 https://video.twimg.com/amplify_video/2118224446024790016/vid/avc1/1280x720/ryK8Bimh1EQPGBLg.mp4?tag=29"
+ ],
+ "listErrors": [],
+ "total": 4424,
+ "final": true,
+ "elapsedMin": 41.1,
+ "updatedAt": "2027-01-01T23:59:33.033Z",
+ "clip": {
+  "added": 300,
+  "failed": 0,
+  "total": 4408,
+  "elapsedMin": 0.2
+ },
+ "layout": {
+  "count": 1500,
+  "tags": 26,
+  "elapsedMin": 0.5
+ }
+}
